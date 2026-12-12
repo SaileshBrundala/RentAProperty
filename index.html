@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rentbook – Property Management</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef3f5;--surf:#fff;--ink:#14212b;--mut:#566673;--line:#d6dfe5;--acc:#0f5e6c;--accink:#fff;--ok:#16693f;--okbg:#ddf2e5;--warn:#8a5600;--warnbg:#fbeccb;--bad:#a8231b;--badbg:#fbe1de;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f181e;--surf:#17232b;--ink:#e6eef2;--mut:#9bb0bc;--line:#2a3a45;--acc:#5cc0d1;--accink:#06242b;--ok:#6fdc9d;--okbg:#14382a;--warn:#f1c36a;--warnbg:#3b2d0e;--bad:#ff9a92;--badbg:#42191a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+header{background:var(--surf);border-bottom:1px solid var(--line)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;flex-wrap:wrap}
+.brand{font:700 22px "Bricolage Grotesque",system-ui,sans-serif}
+.who{color:var(--mut);font-size:14px;display:flex;gap:10px;align-items:center}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:500 15px inherit;font-family:inherit;padding:10px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-current="page"]{color:var(--ink);border-color:var(--acc);font-weight:700}
+main{padding:20px 16px 48px}
+h2{font-size:24px;margin-bottom:14px}h3{font-size:17px;margin:22px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font:700 28px "Bricolage Grotesque",system-ui,sans-serif}.stat span{color:var(--mut);font-size:14px}
+.bar{height:14px;border-radius:7px;background:var(--badbg);overflow:hidden;margin:14px 0 4px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--ok)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:4px 16px}
+.row{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:0}.row .main{flex:1 1 220px;min-width:0}.row strong{display:block}
+.sub{color:var(--mut);font-size:14px}.amt{font-weight:700;white-space:nowrap}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.paid,.done,.low{background:var(--okbg);color:var(--ok)}
+.due,.progress,.medium{background:var(--warnbg);color:var(--warn)}
+.overdue,.open,.high{background:var(--badbg);color:var(--bad)}
+.vacant{background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+button.act{background:var(--acc);color:var(--accink);border:0;border-radius:8px;font:700 14px inherit;font-family:inherit;padding:8px 14px;cursor:pointer}
+button.act.alt{background:none;color:var(--acc);border:1px solid var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px 16px;align-items:end}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+input,select{width:100%;margin-top:3px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px inherit;font-family:inherit}
+.empty{padding:18px 0;color:var(--mut)}
+.msg{background:var(--badbg);color:var(--bad);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.msg.good{background:var(--okbg);color:var(--ok)}
+.auth{max-width:380px;margin:12vh auto 0;padding:0 16px}
+.auth form{grid-template-columns:1fr}.auth .btns{display:flex;gap:8px}
+button:disabled{opacity:.6;cursor:wait}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const C=window.APP_CONFIG||{},root=document.getElementById('root');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const ord=n=>n+(['th','st','nd','rd'][(n%100>>3^1&&n%10<4)?n%10:0]||'th');
+const TABS=[['overview','Overview'],['properties','Properties'],['tenants','Tenants'],['rent','Rent'],['maintenance','Maintenance']];
+const LABEL={paid:'Paid',due:'Due',overdue:'Overdue',open:'Open',progress:'In progress',done:'Done',high:'High',medium:'Medium',low:'Low',vacant:'Vacant'};
+const pill=k=>`<span class="pill ${k}">${LABEL[k]}</span>`;
+const NOW=new Date(),MONTH=NOW.getFullYear()+'-'+String(NOW.getMonth()+1).padStart(2,'0');
+let db=null,user=null,tab='overview',msg='',good=false,D={props:[],tenants:[],pays:[],reqs:[]};
+
+const P=id=>D.props.find(p=>p.id===id)||{name:'Removed property',monthly_rent:0};
+const rentOf=t=>Number(P(t.property_id).monthly_rent||0);
+const isPaid=t=>D.pays.some(p=>p.tenant_id===t.id&&p.month===MONTH);
+const status=t=>isPaid(t)?'paid':(NOW.getDate()>(t.rent_due_day||1)?'overdue':'due');
+function say(m,ok){msg=m||'';good=!!ok}
+
+/* ---------- start-up ---------- */
+async function init(){
+ if(!C.SUPABASE_URL||C.SUPABASE_URL.includes('PASTE')||!C.SUPABASE_ANON_KEY||C.SUPABASE_ANON_KEY.includes('PASTE')){
+  root.innerHTML='<div class="auth"><h1>Rentbook</h1><p>Open <b>config.js</b>, paste your Supabase project URL and anon key, then reload this page.</p></div>';return}
+ db=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+ const {data}=await db.auth.getSession();
+ user=data.session?data.session.user:null;
+ db.auth.onAuthStateChange((ev,s)=>{const u=s?s.user:null;if((u&&u.id)!==(user&&user.id)){user=u;boot()}});
+ boot()}
+async function boot(){user?await reload():drawAuth()}
+async function reload(){
+ const q=t=>db.from(t).select('*').order('created_at',{ascending:true});
+ const r=await Promise.all([q('properties'),q('tenants'),q('rent_payments'),q('maintenance_requests')]);
+ const bad=r.find(x=>x.error);
+ if(bad)say('Could not load data: '+bad.error.message);
+ D={props:r[0].data||[],tenants:r[1].data||[],pays:r[2].data||[],reqs:r[3].data||[]};
+ draw()}
+
+/* ---------- views ---------- */
+function drawAuth(){
+ root.innerHTML=`<div class="auth"><h1>Rentbook</h1><p class="sub">Sign in to manage your properties, tenants, rent and repairs.</p>
+ ${msg?`<div class="msg ${good?'good':''}">${esc(msg)}</div>`:''}
+ <form id="authform"><label>Email<input name="email" type="email" autocomplete="email" required></label>
+ <label>Password (6+ characters)<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+ <div class="btns"><button class="act" data-act="login">Log in</button><button type="button" class="act alt" data-act="signup">Create account</button></div></form></div>`}
+
+function overview(){
+ const tot=D.tenants.reduce((a,t)=>a+rentOf(t),0),got=D.tenants.filter(isPaid).reduce((a,t)=>a+rentOf(t),0);
+ const pct=tot?Math.round(got/tot*100):0,openR=D.reqs.filter(r=>r.status!=='done');
+ const late=D.tenants.filter(t=>status(t)==='overdue'),urgent=openR.filter(r=>r.priority==='high');
+ const vac=D.props.filter(p=>!D.tenants.some(t=>t.property_id===p.id)).length;
+ let h=`<h2>This month at a glance</h2><div class="stats">
+ <div class="stat"><b>${money(got)}</b><span>Collected of ${money(tot)}</span></div>
+ <div class="stat"><b>${money(tot-got)}</b><span>Still to collect</span></div>
+ <div class="stat"><b>${openR.length}</b><span>Open maintenance requests</span></div>
+ <div class="stat"><b>${vac}</b><span>Vacant of ${D.props.length} properties</span></div></div>
+ <div class="bar" role="img" aria-label="${pct}% of rent collected"><i style="width:${pct}%"></i></div><div class="sub">${pct}% of this month’s rent collected</div>
+ <h3>Needs your attention</h3><div class="card">`;
+ late.forEach(t=>h+=`<div class="row"><div class="main"><strong>${esc(t.name)} has not paid</strong><span class="sub">${esc(P(t.property_id).name)} · due on the ${ord(t.rent_due_day||1)}</span></div><span class="amt">${money(rentOf(t))}</span>${pill('overdue')}</div>`);
+ urgent.forEach(r=>h+=`<div class="row"><div class="main"><strong>${esc(r.title)}</strong><span class="sub">${esc(P(r.property_id).name)}</span></div>${pill(r.status)}${pill('high')}</div>`);
+ if(!late.length&&!urgent.length)h+=`<div class="empty">Nothing urgent. ${D.props.length?'All rent is on time and no high-priority repairs are open.':'Start by adding a property.'}</div>`;
+ return h+'</div>'}
+
+function properties(){
+ let h=`<h2>Properties</h2><form data-form="prop"><label>Name<input name="name" required></label><label>Address<input name="address"></label><label>Monthly rent (₹)<input name="rent" type="number" min="0" required></label><button class="act">Add property</button></form><h3>Your properties</h3><div class="card">`;
+ D.props.forEach(p=>{const t=D.tenants.find(t=>t.property_id===p.id);
+  h+=`<div class="row"><div class="main"><strong>${esc(p.name)}</strong><span class="sub">${esc(p.address||'No address')} · ${t?'Tenant: '+esc(t.name):'No tenant'}</span></div><span class="amt">${money(p.monthly_rent)}/mo</span>${t?'':pill('vacant')}<button class="act alt" data-act="delprop" data-id="${p.id}">Delete</button></div>`});
+ return h+(D.props.length?'':'<div class="empty">No properties yet. Add your first one above.</div>')+'</div>'}
+
+function tenants(){
+ const free=D.props.filter(p=>!D.tenants.some(t=>t.property_id===p.id));
+ let h='<h2>Tenants</h2>';
+ h+=free.length?`<form data-form="tenant"><label>Name<input name="name" required></label><label>Phone<input name="phone"></label><label>Property<select name="property">${free.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><label>Rent due on day<input name="due" type="number" min="1" max="28" value="5" required></label><button class="act">Add tenant</button></form>`:`<div class="sub">${D.props.length?'Every property has a tenant.':'Add a property first.'}</div>`;
+ h+='<h3>Current tenants</h3><div class="card">';
+ D.tenants.forEach(t=>h+=`<div class="row"><div class="main"><strong>${esc(t.name)}</strong><span class="sub">${esc(P(t.property_id).name)} · ${esc(t.phone||'No phone')}</span></div><span class="amt">${money(rentOf(t))}</span><button class="act alt" data-act="deltenant" data-id="${t.id}">Remove</button></div>`);
+ return h+(D.tenants.length?'':'<div class="empty">No tenants yet.</div>')+'</div>'}
+
+function rent(){
+ let h=`<h2>Rent for ${NOW.toLocaleString('en-IN',{month:'long',year:'numeric'})}</h2><div class="card">`;
+ D.tenants.forEach(t=>{const s=status(t);h+=`<div class="row"><div class="main"><strong>${esc(t.name)}</strong><span class="sub">${esc(P(t.property_id).name)} · due on the ${ord(t.rent_due_day||1)}</span></div><span class="amt">${money(rentOf(t))}</span>${pill(s)}<button class="act ${s==='paid'?'alt':''}" data-act="pay" data-id="${t.id}">${s==='paid'?'Mark unpaid':'Mark paid'}</button></div>`});
+ return h+(D.tenants.length?'':'<div class="empty">Add a tenant to start tracking rent.</div>')+'</div>'}
+
+function maintenance(){
+ let h='<h2>Maintenance</h2>';
+ h+=D.props.length?`<form data-form="req"><label>Property<select name="property">${D.props.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><label>Issue<input name="title" required></label><label>Priority<select name="priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label><button class="act">Log request</button></form>`:'<div class="sub">Add a property first.</div>';
+ const nx={open:'Start work',progress:'Mark done',done:'Reopen'};
+ h+='<h3>All requests</h3><div class="card">';
+ [...D.reqs].sort((a,b)=>(a.status==='done')-(b.status==='done')).forEach(r=>h+=`<div class="row"><div class="main"><strong>${esc(r.title)}</strong><span class="sub">${esc(P(r.property_id).name)}</span></div>${pill(r.priority)}${pill(r.status)}<button class="act alt" data-act="adv" data-id="${r.id}">${nx[r.status]}</button><button class="act alt" data-act="delreq" data-id="${r.id}">Delete</button></div>`);
+ return h+(D.reqs.length?'':'<div class="empty">No requests logged.</div>')+'</div>'}
+
+const VIEWS={overview,properties,tenants,rent,maintenance};
+function draw(){
+ root.innerHTML=`<header><div class="wrap"><div class="top"><div class="brand">Rentbook</div><div class="who">${esc(user.email)}<button class="act alt" data-act="logout">Log out</button></div></div>
+ <nav aria-label="Sections">${TABS.map(([k,l])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${l}</button>`).join('')}</nav></div></header>
+ <main class="wrap">${msg?`<div class="msg ${good?'good':''}">${esc(msg)}</div>`:''}${VIEWS[tab]()}</main>`}
+
+/* ---------- actions ---------- */
+async function run(p){const r=await p;say(r&&r.error?r.error.message:'');await reload()}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;say('');return draw()}
+ const a=b.dataset.act,id=b.dataset.id;if(!a)return;
+ if(a==='login'||a==='signup'){
+  e.preventDefault();const f=document.getElementById('authform');if(!f.reportValidity())return;
+  const cred={email:f.email.value.trim(),password:f.password.value};b.disabled=true;
+  const r=a==='login'?await db.auth.signInWithPassword(cred):await db.auth.signUp(cred);
+  b.disabled=false;
+  if(r.error){say(r.error.message);drawAuth()}
+  else if(a==='signup'&&!r.data.session){say('Account created. Check your email to confirm it, then log in.',true);drawAuth()}
+  return}
+ if(a==='logout'){await db.auth.signOut();return}
+ if(a==='pay'){const t=D.tenants.find(t=>t.id===id);
+  return run(isPaid(t)?db.from('rent_payments').delete().eq('tenant_id',id).eq('month',MONTH)
+   :db.from('rent_payments').insert({tenant_id:id,month:MONTH,amount:rentOf(t)}))}
+ if(a==='adv'){const r=D.reqs.find(r=>r.id===id);return run(db.from('maintenance_requests').update({status:{open:'progress',progress:'done',done:'open'}[r.status]}).eq('id',id))}
+ if(a==='delprop'&&confirm('Delete this property and its maintenance requests?'))return run(db.from('properties').delete().eq('id',id));
+ if(a==='deltenant'&&confirm('Remove this tenant and their payment history?'))return run(db.from('tenants').delete().eq('id',id));
+ if(a==='delreq'&&confirm('Delete this request?'))return run(db.from('maintenance_requests').delete().eq('id',id))});
+
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,k=f.dataset.form;if(!k)return;
+ const d=Object.fromEntries(new FormData(f));
+ if(k==='prop')run(db.from('properties').insert({name:d.name.trim(),address:d.address.trim(),monthly_rent:+d.rent}));
+ if(k==='tenant')run(db.from('tenants').insert({name:d.name.trim(),phone:d.phone.trim(),property_id:d.property,rent_due_day:+d.due}));
+ if(k==='req')run(db.from('maintenance_requests').insert({property_id:d.property,title:d.title.trim(),priority:d.priority}))});
+init();
+</script>
+</body>
+</html>
